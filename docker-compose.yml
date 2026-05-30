@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.intelligence
+    ports:
+      - "8080:8080"
+    volumes:
+      - db-data:/data/db
+    environment:
+      DATABASE_URL: sqlite:////data/db/store_intel.db
+      DATASET_PATH: /app/fixtures
+      POS_FILE: /app/fixtures/pos_transactions.csv
+      LAYOUT_FILE: /app/fixtures/store_layout.json
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_URL: http://api:8080
+      STORE_ID: STORE_BLR_002
+
+volumes:
+  db-data:

@@ -1,0 +1,58 @@
+{
+  "stores": [
+    {
+      "store_id": "STORE_BLR_002",
+      "city": "Bangalore",
+      "open_hours": {"start": "10:00", "end": "22:00"},
+      "cameras": [
+        {
+          "camera_id": "CAM_ENTRY_01",
+          "type": "entry",
+          "clip_pattern": "STORE_BLR_002/CAM_ENTRY_01.mp4",
+          "entry_line": [[100, 400], [500, 400]],
+          "direction_in": "down"
+        },
+        {
+          "camera_id": "CAM_FLOOR_01",
+          "type": "floor",
+          "clip_pattern": "STORE_BLR_002/CAM_FLOOR_01.mp4"
+        },
+        {
+          "camera_id": "CAM_BILLING_01",
+          "type": "billing",
+          "clip_pattern": "STORE_BLR_002/CAM_BILLING_01.mp4"
+        }
+      ],
+      "zones": [
+        {
+          "zone_id": "SKINCARE",
+          "name": "Skincare",
+          "cameras": ["CAM_FLOOR_01"],
+          "polygon": [[50, 50], [400, 50], [400, 300], [50, 300]],
+          "sku_zone": "SKINCARE"
+        },
+        {
+          "zone_id": "MOISTURISER",
+          "name": "Moisturiser",
+          "cameras": ["CAM_FLOOR_01"],
+          "polygon": [[400, 50], [750, 50], [750, 300], [400, 300]],
+          "sku_zone": "MOISTURISER"
+        },
+        {
+          "zone_id": "FRAGRANCE",
+          "name": "Fragrance",
+          "cameras": ["CAM_FLOOR_01"],
+          "polygon": [[50, 300], [750, 300], [750, 550], [50, 550]],
+          "sku_zone": "FRAGRANCE"
+        },
+        {
+          "zone_id": "BILLING",
+          "name": "Billing Counter",
+          "cameras": ["CAM_BILLING_01"],
+          "polygon": [[100, 100], [900, 100], [900, 500], [100, 500]],
+          "sku_zone": "BILLING"
+        }
+      ]
+    }
+  ]
+}

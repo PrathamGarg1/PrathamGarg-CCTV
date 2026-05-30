@@ -1,0 +1,54 @@
+# Runs on GitHub servers — zero load on your laptop (ps.pdf acceptance gate).
+name: Submission Gate
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r intelligence/requirements.txt -r requirements-dev.txt
+      - run: pytest tests/ --cov=intelligence --cov-fail-under=70 -q
+        env:
+          PYTHONPATH: .
+
+  docker-acceptance-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start services
+        run: docker compose up -d --build --wait
+      - name: Health check
+        run: |
+          curl -sf http://localhost:8080/health | python3 -m json.tool
+          test "$(curl -sf http://localhost:8080/health | python3 -c "import sys,json; print(json.load(sys.stdin)['status'])")" != "unhealthy"
+      - name: Metrics endpoint
+        run: |
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/metrics | python3 -m json.tool
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/metrics | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin)
+          assert d['store_id']=='STORE_BLR_002'
+          assert 'conversion_rate' in d
+          "
+      - name: Ingest endpoint (no 5xx)
+        run: |
+          code=$(curl -sf -o /dev/null -w "%{http_code}" -X POST http://localhost:8080/events/ingest \
+            -H "Content-Type: application/json" -d '{"events":[]}')
+          test "$code" = "200"
+      - name: Funnel, heatmap, anomalies
+        run: |
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/funnel > /dev/null
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/heatmap > /dev/null
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/anomalies > /dev/null
+      - name: Logs
+        if: failure()
+        run: docker compose logs

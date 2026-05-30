@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN mkdir -p /data/db
+
+COPY intelligence/requirements.txt /app/intelligence/requirements.txt
+RUN pip install --no-cache-dir -r /app/intelligence/requirements.txt
+
+COPY intelligence/ /app/intelligence/
+COPY fixtures/ /app/fixtures/
+# CCTV events (~426 lines) committed as fixtures/STORE_BLR_002_cctv_events.jsonl
+
+ENV DATABASE_URL=sqlite:////data/db/store_intel.db
+ENV DATASET_PATH=/app/fixtures
+ENV EVENTS_SEED_FILE=/app/fixtures/STORE_BLR_002_cctv_events.jsonl
+ENV POS_FILE=/app/fixtures/pos_transactions.csv
+ENV LAYOUT_FILE=/app/fixtures/store_layout.json
+ENV PYTHONPATH=/app
+
+EXPOSE 8080
+
+CMD ["uvicorn", "intelligence.main:app", "--host", "0.0.0.0", "--port", "8080"]

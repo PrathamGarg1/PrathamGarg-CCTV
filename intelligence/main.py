@@ -17,12 +17,27 @@ from intelligence.metrics import compute_heatmap, compute_metrics
 from intelligence.middleware import TraceMiddleware
 from intelligence.models import IngestRequest
 
+_db_ready = False
+
+
+def _ensure_db_ready():
+    """Lazy init so Modal/web workers pass health checks before heavy seed."""
+    global _db_ready
+    if _db_ready:
+        return
+    init_db()
+    _auto_seed_if_empty()
+    _db_ready = True
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
-    _auto_seed_if_empty()
-    yield
+    # Docker: seed on startup. Modal: lazy init on first request (faster cold start).
+    if os.getenv("MODAL_ENVIRONMENT") or os.getenv("LAZY_DB_INIT", "").lower() in ("1", "true"):
+        yield
+    else:
+        _ensure_db_ready()
+        yield
 
 
 def _auto_seed_if_empty():
@@ -36,13 +51,17 @@ def _auto_seed_if_empty():
             if session.query(EventRow).count() > 0:
                 return
             data_path = Path(os.getenv("DATASET_PATH", "/data"))
-            candidates = [
+            seed_file = os.getenv("EVENTS_SEED_FILE")
+            candidates = []
+            if seed_file:
+                candidates.append(Path(seed_file))
+            candidates.extend([
                 data_path / "out" / "STORE_BLR_002_events.jsonl",
                 data_path / "STORE_BLR_002_cctv_events.jsonl",
                 Path("/app/fixtures/STORE_BLR_002_cctv_events.jsonl"),
                 data_path / "sample_events.jsonl",
                 Path("/app/fixtures/sample_events.jsonl"),
-            ]
+            ])
             fixture = next((p for p in candidates if p.exists()), None)
             if not fixture:
                 return
@@ -80,6 +99,13 @@ def _db_unavailable_response(request: Request) -> JSONResponse:
             "trace_id": _trace_id(request),
         },
     )
+
+
+@app.middleware("http")
+async def lazy_db_middleware(request: Request, call_next):
+    if request.url.path not in ("/", "/openapi.json"):
+        _ensure_db_ready()
+    return await call_next(request)
 
 
 @app.get("/")

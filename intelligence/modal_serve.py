@@ -3,8 +3,7 @@ Deploy Store Intelligence API to Modal (cloud — no local Docker/GPU).
 
   modal deploy intelligence/modal_serve.py
 
-Your API URL will be printed, e.g.:
-  https://<workspace>--store-intelligence-api.modal.run
+URL: https://<workspace>--store-intelligence-api-fastapi-app.modal.run/docs
 """
 
 from pathlib import Path
@@ -27,34 +26,62 @@ image = (
     )
     .add_local_dir(_REPO / "intelligence", remote_path="/app/intelligence")
     .add_local_dir(_REPO / "fixtures", remote_path="/app/fixtures")
-    .add_local_dir(_REPO / "data", remote_path="/app/data")
 )
 
 volume = modal.Volume.from_name("store-intel-db", create_if_missing=True)
+
+
+def _configure_runtime():
+    """Env + DB path before importing FastAPI app (avoids Modal crash-loop)."""
+    import os
+    import sys
+    from pathlib import Path
+
+    if "/app" not in sys.path:
+        sys.path.insert(0, "/app")
+
+    Path("/data/db").mkdir(parents=True, exist_ok=True)
+
+    os.environ["DATABASE_URL"] = "sqlite:////data/db/store_intel.db"
+    os.environ["DATASET_PATH"] = "/app/fixtures"
+    os.environ["POS_FILE"] = "/app/fixtures/pos_transactions.csv"
+    os.environ["LAYOUT_FILE"] = "/app/fixtures/store_layout.json"
+    # Lighter seed on cold start (full CCTV file is optional via ingest)
+    os.environ["EVENTS_SEED_FILE"] = "/app/fixtures/sample_events.jsonl"
+    os.environ["LAZY_DB_INIT"] = "1"
+    os.environ["PYTHONPATH"] = "/app"
 
 
 @app.function(
     image=image,
     volumes={"/data": volume},
     timeout=600,
-    allow_concurrent_inputs=100,
 )
+@modal.concurrent(max_inputs=100)
 @modal.asgi_app()
 def fastapi_app():
-    import os
-
-    os.environ.setdefault("DATABASE_URL", "sqlite:////data/db/store_intel.db")
-    os.environ.setdefault("DATASET_PATH", "/app/fixtures")
-    os.environ.setdefault("POS_FILE", "/app/fixtures/pos_transactions.csv")
-    os.environ.setdefault("LAYOUT_FILE", "/app/fixtures/store_layout.json")
-    os.environ["PYTHONPATH"] = "/app"
-
+    _configure_runtime()
     from intelligence.main import app as fastapi_application
 
     return fastapi_application
 
 
+@app.function(image=image, volumes={"/data": volume})
+def smoke_test():
+    """Run after deploy: modal run intelligence/modal_serve.py::smoke_test"""
+    _configure_runtime()
+    from intelligence.db import init_db, get_db_session, EventRow
+    from intelligence.health import compute_health
+
+    init_db()
+    with get_db_session() as session:
+        n = session.query(EventRow).count()
+        health = compute_health(session)
+    return {"events": n, "health_status": health.get("status")}
+
+
 @app.local_entrypoint()
 def main():
-    print("Deploy with: modal deploy intelligence/modal_serve.py")
-    print("Then open the URL shown for /docs and /health")
+    print("Deploy:  modal deploy intelligence/modal_serve.py")
+    print("Smoke:   modal run intelligence/modal_serve.py::smoke_test")
+    print("URL:     .../docs  and  .../health")

@@ -94,11 +94,25 @@ def assert_ingest_rejects_invalid(client: httpx.Client, events: list = None) -> 
     return True
 
 
-def assert_batch_limit(client: httpx.Client, events: list) -> bool:
-    big = events * 30
-    if len(big) > 500:
-        r = client.post(f"{API_BASE}/events/ingest", json={"events": big[:501]})
-        assert r.status_code in (400, 422, 200)
+def assert_batch_limit(client: httpx.Client, events: list | None = None) -> bool:
+    import uuid
+
+    big = []
+    for _ in range(501):
+        big.append({
+            "event_id": str(uuid.uuid4()),
+            "store_id": STORE_ID,
+            "camera_id": "CAM_ENTRY_01",
+            "visitor_id": "VIS_batch_limit",
+            "event_type": "ENTRY",
+            "timestamp": "2026-03-03T16:00:00Z",
+            "dwell_ms": 0,
+            "is_staff": False,
+            "confidence": 0.8,
+            "metadata": {},
+        })
+    r = client.post(f"{API_BASE}/events/ingest", json={"events": big})
+    assert r.status_code in (400, 422)
     return True
 
 
@@ -112,4 +126,5 @@ ALL_ASSERTIONS = [
     assert_ingest_idempotent,
     assert_zero_traffic_metrics,
     assert_ingest_rejects_invalid,
+    assert_batch_limit,
 ]

@@ -168,3 +168,16 @@ local_store_intel.db
 .venv/
 CCTV Footage/
 *.mp4
+*.mpg
+*.pt
+*.onnx
+wandb/
+runs/
+yolov8*.pt
+retail_vision_training_logs/
+app/storage/
+*.wandb
+__pycache__/
+.pytest_cache/
+local_store_intel.db
+ps.pdf

@@ -1,6 +1,25 @@
 # Store Intelligence — Apex Retail
 
+[![Submission Gate](https://github.com/PrathamGarg1/PrathamGarg-CCTV/actions/workflows/submission.yml/badge.svg)](https://github.com/PrathamGarg1/PrathamGarg-CCTV/actions/workflows/submission.yml)
+
 End-to-end offline retail analytics: CCTV footage → structured events → Intelligence API → live dashboard.
+
+## For reviewers (start here)
+
+**→ [REVIEWER.md](REVIEWER.md)** — 2-minute verification (CI badge, Docker one-liner, live Modal API, scoring map).
+
+```bash
+docker compose up --build -d && ./scripts/reviewer_check.sh
+```
+
+| Link | Purpose |
+|------|---------|
+| [REVIEWER.md](REVIEWER.md) | Grading checklist + sample curls |
+| [docs/DESIGN.md](docs/DESIGN.md) | Architecture + AI-assisted decisions |
+| [docs/CHOICES.md](docs/CHOICES.md) | Model / schema / API rationale |
+| [OpenAPI (Modal)](https://podshorts--store-intelligence-api-fastapi-app.modal.run/docs) | Live API without Docker |
+
+**426 CCTV events** ship in `fixtures/STORE_BLR_002_cctv_events.jsonl` and auto-seed on API startup (metrics work immediately after `docker compose up`).
 
 ## Quick Start — Local (no Docker)
 
@@ -70,7 +89,7 @@ python3 scripts/align_timestamps.py          # align clip times with POS window
 ./scripts/local_dev.sh pipeline              # ingest into API
 ```
 
-Events file: `data/out/STORE_BLR_002_events.jsonl` (426 events from 5 cameras).
+Events file: `fixtures/STORE_BLR_002_cctv_events.jsonl` (426 events, committed) or `data/out/STORE_BLR_002_events.jsonl` after Modal/local pipeline.
 
 ### With official dataset ZIP
 

@@ -20,10 +20,12 @@ echo "=========================================="
 # --- Deliverables (Part D + §7.2) ---
 echo ""
 echo "--- Deliverables ---"
-for f in docs/DESIGN.md docs/CHOICES.md README.md docker-compose.yml \
-         data/out/STORE_BLR_002_events.jsonl pipeline/run.sh; do
+for f in docs/DESIGN.md docs/CHOICES.md README.md REVIEWER.md docker-compose.yml pipeline/run.sh; do
   [[ -f "$f" ]] && ok "File exists: $f" || bad "Missing: $f"
 done
+EVENTS_FILE="fixtures/STORE_BLR_002_cctv_events.jsonl"
+[[ -f "$EVENTS_FILE" ]] || EVENTS_FILE="data/out/STORE_BLR_002_events.jsonl"
+[[ -f "$EVENTS_FILE" ]] && ok "CCTV events file: $EVENTS_FILE" || bad "Missing CCTV events (fixtures or data/out)"
 
 DESIGN_W=$(wc -w < docs/DESIGN.md | awk '{print $1}')
 CHOICES_W=$(wc -w < docs/CHOICES.md | awk '{print $1}')
@@ -62,9 +64,13 @@ fi
 # --- Pipeline output ---
 echo ""
 echo "--- Detection pipeline (Part A) ---"
-[[ -f data/out/STORE_BLR_002_events.jsonl ]] && \
-  ok "CCTV events: $(wc -l < data/out/STORE_BLR_002_events.jsonl | tr -d ' ') lines" || \
+if [[ -f fixtures/STORE_BLR_002_cctv_events.jsonl ]]; then
+  ok "CCTV events in fixtures: $(wc -l < fixtures/STORE_BLR_002_cctv_events.jsonl | tr -d ' ') lines"
+elif [[ -f data/out/STORE_BLR_002_events.jsonl ]]; then
+  ok "CCTV events in data/out: $(wc -l < data/out/STORE_BLR_002_events.jsonl | tr -d ' ') lines"
+else
   bad "No CCTV events — run: modal run pipeline/modal_app.py"
+fi
 
 echo ""
 echo "=========================================="

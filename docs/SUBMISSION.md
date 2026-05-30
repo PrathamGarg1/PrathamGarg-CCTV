@@ -1,5 +1,9 @@
 # Submission Guide (ps.pdf)
 
+**Repo:** https://github.com/PrathamGarg1/PrathamGarg-CCTV  
+**Reviewer quick start:** [REVIEWER.md](../REVIEWER.md)  
+**CI status:** https://github.com/PrathamGarg1/PrathamGarg-CCTV/actions  
+
 ## What to submit
 
 | Item | Location | Required |
@@ -68,12 +72,36 @@ ls -la data/out/STORE_BLR_002_events.jsonl   # should have ~400+ events
 
 ## Pre-submit checklist
 
-- [ ] `./scripts/check_submission.sh` exits 0
-- [ ] `docker compose up --build` works on a clean machine
-- [ ] Private GitHub repo created, reviewer invited
-- [ ] No secrets (.env, API keys) committed
-- [ ] `data/out/STORE_BLR_002_events.jsonl` committed OR README explains how to regenerate via Modal
+- [x] `./scripts/check_submission.sh` exits 0 (with API running)
+- [x] GitHub Actions **Submission Gate** green on `main`
+- [x] `docker compose up --build` verified in CI
+- [ ] **Make repo private** + invite reviewer (Settings → Collaborators)
+- [x] No secrets (.env, API keys) committed
+- [x] `fixtures/STORE_BLR_002_cctv_events.jsonl` committed (426 events)
 - [ ] Record 30-min follow-up video answers (5 questions from your code, after submission)
+
+## Email template for reviewer
+
+```
+Subject: Apex Store Intelligence — Pratham Garg
+
+Hi,
+
+Submission repo (please request access if private):
+https://github.com/PrathamGarg1/PrathamGarg-CCTV
+
+Fast verification:
+1. Actions tab (green Submission Gate): https://github.com/PrathamGarg1/PrathamGarg-CCTV/actions
+2. Or: git clone … && docker compose up --build -d && ./scripts/reviewer_check.sh
+3. REVIEWER.md in repo root maps every rubric item to code/files.
+
+Live API (optional): https://podshorts--store-intelligence-api-fastapi-app.modal.run/docs
+
+Docs: docs/DESIGN.md, docs/CHOICES.md
+
+Thanks,
+Pratham
+```
 
 ## Scoring map (100 points)
 

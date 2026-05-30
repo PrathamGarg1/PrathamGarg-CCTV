@@ -49,6 +49,18 @@ jobs:
           curl -sf http://localhost:8080/stores/STORE_BLR_002/funnel > /dev/null
           curl -sf http://localhost:8080/stores/STORE_BLR_002/heatmap > /dev/null
           curl -sf http://localhost:8080/stores/STORE_BLR_002/anomalies > /dev/null
+      - name: Metrics have seeded visitors (Part A+B)
+        run: |
+          curl -sf http://localhost:8080/stores/STORE_BLR_002/metrics | python3 -c "
+          import sys, json
+          d = json.load(sys.stdin)
+          assert d['unique_visitors'] > 0, 'expected auto-seeded CCTV events'
+          assert d['conversion_rate'] >= 0
+          "
+      - name: Challenge assertions (fixtures/assertions.py)
+        run: |
+          pip install -q httpx
+          PYTHONPATH=. python3 scripts/run_assertions.py http://localhost:8080
       - name: Logs
         if: failure()
         run: docker compose logs

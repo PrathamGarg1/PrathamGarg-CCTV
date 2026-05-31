@@ -28,6 +28,8 @@ Expected: **14/14 checks pass**, API on http://localhost:8080/docs, dashboard on
 
 ### Option C — Live hosted API (no clone)
 
+Run `./scripts/verify_demo.sh` from the repo — tests all 6 endpoints + assertions against Modal.
+
 - **Swagger:** https://podshorts--store-intelligence-api-fastapi-app.modal.run/docs  
 - **Health:** https://podshorts--store-intelligence-api-fastapi-app.modal.run/health  
 - **Metrics:** https://podshorts--store-intelligence-api-fastapi-app.modal.run/stores/STORE_BLR_002/metrics  

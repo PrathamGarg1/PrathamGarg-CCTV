@@ -46,8 +46,7 @@ def _configure_runtime():
     os.environ["DATASET_PATH"] = "/app/fixtures"
     os.environ["POS_FILE"] = "/app/fixtures/pos_transactions.csv"
     os.environ["LAYOUT_FILE"] = "/app/fixtures/store_layout.json"
-    # Lighter seed on cold start (full CCTV file is optional via ingest)
-    os.environ["EVENTS_SEED_FILE"] = "/app/fixtures/sample_events.jsonl"
+    os.environ["EVENTS_SEED_FILE"] = "/app/fixtures/STORE_BLR_002_cctv_events.jsonl"
     os.environ["LAZY_DB_INIT"] = "1"
     os.environ["PYTHONPATH"] = "/app"
 
@@ -78,6 +77,31 @@ def smoke_test():
         n = session.query(EventRow).count()
         health = compute_health(session)
     return {"events": n, "health_status": health.get("status")}
+
+
+@app.function(image=image, volumes={"/data": volume})
+def reseed_cctv_events():
+    """Reload full CCTV fixture (426 events). Run once after deploy if metrics look empty."""
+    import json
+    from pathlib import Path
+
+    _configure_runtime()
+    from intelligence.db import EventRow, get_db_session, init_db
+    from intelligence.ingestion import ingest_events_with_session
+
+    init_db()
+    fixture = Path("/app/fixtures/STORE_BLR_002_cctv_events.jsonl")
+    events = []
+    with open(fixture) as f:
+        for line in f:
+            if line.strip():
+                events.append(json.loads(line))
+    with get_db_session() as session:
+        session.query(EventRow).delete()
+        session.commit()
+        result = ingest_events_with_session(session, events)
+    volume.commit()
+    return {"seeded": len(events), "accepted": result.accepted, "rejected": result.rejected}
 
 
 @app.local_entrypoint()

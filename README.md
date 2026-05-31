@@ -6,9 +6,11 @@ End-to-end offline retail analytics: CCTV footage → structured events → Inte
 
 ## For reviewers (start here)
 
-**→ [REVIEWER.md](REVIEWER.md)** — 2-minute verification (CI badge, Docker one-liner, live Modal API, scoring map).
+**→ [REVIEWER.md](REVIEWER.md)** — 2-minute verification (CI badge, Docker one-liner, live Modal API, scoring map).  
+**→ [docs/VIDEO_DEMO.md](docs/VIDEO_DEMO.md)** — verified commands for your submission video.
 
 ```bash
+./scripts/verify_demo.sh                              # hosted API — run before recording video
 docker compose up --build -d && ./scripts/reviewer_check.sh
 ```
 

@@ -5,6 +5,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 API="${API_URL:-http://127.0.0.1:8080}"
+VENV="${VENV:-$ROOT/.venv}"
+PY="python3"
+if [[ -x "$VENV/bin/python" ]]; then
+  PY="$VENV/bin/python"
+fi
+export PYTHONPATH="$ROOT"
 PASS=0
 FAIL=0
 
@@ -45,15 +51,15 @@ code=$(curl -sf -o /dev/null -w "%{http_code}" -X POST "$API/events/ingest" \
 [[ "$code" == "200" ]] && ok "POST /events/ingest → $code" || bad "POST /events/ingest → $code"
 
 metrics=$(curl -sf "$API/stores/STORE_BLR_002/metrics")
-visitors=$(echo "$metrics" | python3 -c "import sys,json; print(json.load(sys.stdin).get('unique_visitors',0))" 2>/dev/null || echo 0)
+visitors=$("$PY" -c "import sys,json; print(json.loads(sys.argv[1]).get('unique_visitors',0))" "$metrics" 2>/dev/null || echo 0)
 if [[ "${visitors:-0}" -gt 0 ]]; then
   ok "Metrics show visitors=$visitors (fixtures auto-seeded)"
 else
   bad "Metrics show 0 visitors — seed may have failed"
 fi
 
-if command -v python3 &>/dev/null; then
-  if python3 scripts/run_assertions.py "$API" >/tmp/reviewer_assertions.log 2>&1; then
+if command -v "$PY" &>/dev/null; then
+  if "$PY" scripts/run_assertions.py "$API" >/tmp/reviewer_assertions.log 2>&1; then
     ok "All fixtures/assertions.py checks passed"
   else
     bad "Assertions failed — see /tmp/reviewer_assertions.log"
